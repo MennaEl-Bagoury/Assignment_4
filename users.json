@@ -1,1 +1,22 @@
-{"1766347097932":{"id":"1766347097932","name":"Rana","age":23,"email":"rana@gmail.com"}}
+{
+  "users": [
+    {
+      "id": 1,
+      "name": "User 1",
+      "age": 23,
+      "email": "user1@gmail.com"
+    },
+    {
+      "id": 2,
+      "name": "User 2",
+      "age": 30,
+      "email": "user2@gmail.com"
+    },
+    {
+      "id": 3,
+      "name": "User 3",
+      "age": 50,
+      "email": "user3@gmail.com"
+    }
+  ]
+}

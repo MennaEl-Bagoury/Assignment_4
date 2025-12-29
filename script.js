@@ -1,128 +1,120 @@
-const fs = require("fs");
-const zlib = require("zlib");
-const { pipeline } = require("stream");
-const http = require("http");
-const path = require("path");
+const express = require("express");
+const fs = require("node:fs");
+
+const app = express();
+app.use(express.json());
+
+//main function to avoid repeating the readFile and writeFile  function for the data every time when we need to use it
+const readUsers = () => {
+  const data = fs.readFileSync("users.json", "utf-8");
+  return JSON.parse(data);
+};
+
+const writeUsers = (data) => {
+  fs.writeFileSync("users.json", JSON.stringify(data, null, 2));
+};
 
 
-// //1. Use a readable stream to read a file in chunks and log each chunk.
-// const readable = fs.createReadStream("./big.txt", {encoding: "utf-8"});
-
-// readable.on("data", (chunk) => {
-//   console.log(chunk);
-// });
-
-// readable.on("end", () => {
-//   console.log("Finished reading file");
-// });
-
-
-// //2. Use readable and writable streams to copy content from one file to another
-// // copyFile.js
-// const readStream = fs.createReadStream("./source.txt");
-// const writeStream = fs.createWriteStream("./dest.txt");
-
-// readStream.pipe(writeStream);
-
-// writeStream.on("finish", () => {
-//   console.log("File copied using streams");
-// });
-
-
-// // 3. Create a pipeline that reads a file, compresses it, and writes it to another file
-// pipeline(
-//   fs.createReadStream("./data.txt"),
-//   zlib.createGzip(),
-//   fs.createWriteStream("./data.txt.gz"),
-//   (err) => {
-//     if (err) console.error(err);
-//     else console.log("File compressed successfully");
-//   }
-// );
-
-//Part2: Simple CRUD Operations Using HTTP
-const filePath = path.join(__dirname, "users.json");
-
-function readUsers() {
-  return JSON.parse(fs.readFileSync(filePath, "utf-8"));
-}
-
-function writeUsers(data) {
-  fs.writeFileSync(filePath, JSON.stringify(data));
-}
-
-const server = http.createServer((req, res) => {
-  const { url, method } = req;
-
-  if (url === "/user" && method === "POST") {
-    let body = "";
-    req.on("data", chunk => body += chunk);
-    req.on("end", () => {
-      const users = readUsers();
-      const newUser = JSON.parse(body);
-      for (let id in users) {
-        if (users[id].email === newUser.email) {
-          res.writeHead(400);
-          return res.end("Email already exists");
-        }
-      }
-
-      const id = Date.now().toString();
-      users[id] = { id, ...newUser };
-
-      writeUsers(users);
-      res.writeHead(201);
-      res.end("User added successfully");
-    });
-  }
-
-  else if (url === "/user" && method === "GET") {
-    const users = readUsers();
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify(Object.values(users)));
-  }
-
-  else if (url.startsWith("/user/")) {
-    const id = url.split("/")[2];
-    const users = readUsers();
-
-    if (!users[id]) {
-      res.writeHead(404);
-      return res.end("User not found");
-    }
-
-    // GET USER
-    if (method === "GET") {
-      res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify(users[id]));
-    }
-
-    // UPDATE USER
-    if (method === "PATCH") {
-      let body = "";
-      req.on("data", chunk => body += chunk);
-      req.on("end", () => {
-        const updatedData = JSON.parse(body);
-        users[id] = { ...users[id], ...updatedData };
-
-        writeUsers(users);
-        res.end("User updated successfully");
-      });
-    }
-
-    // DELETE USER
-    if (method === "DELETE") {
-      delete users[id];
-      writeUsers(users);
-      res.end("User deleted successfully");
+//1. Create an API that adds a new user to your users stored in a JSON file. (ensure that the email of the new user doesn’t exist before)
+app.post("/user", (req, res) => {
+  const data = readUsers();
+  for (let user of data.users) {
+    if (user.email === req.body.email) {
+      return res.status(400).json({ message: "Email already exists" });
     }
   }
-  else {
-    res.writeHead(404);
-    res.end("Route not found");
-  }
+  const newUser = {
+    id: req.body.id,
+    name: req.body.name,
+    age: req.body.age,
+    email: req.body.email
+  };
+
+  data.users.push(newUser);
+  writeUsers(data);
+
+  res.status(201).json(newUser);
 });
 
-server.listen(3000, () => {
-  console.log("Server running on port 3000");
+
+//2. Create an API that updates an existing user's name, age, or email by their ID. The user ID should be retrieved from the params
+app.patch("/user{/:id}", (req, res) => {
+  const { id } = req.params;
+  const updates = req.body;
+
+  const data = readUsers();
+  const user = data.users.find(u => u.id == id);
+
+  if (!user) {
+    return res.status(404).json({ message: "User not found" });
+  }
+
+  Object.assign(user, updates);
+  writeUsers(data);
+
+  res.json(user);
 });
+
+//3.Create an API that deletes a User by ID. The user id should be retrieved from either the request body or optional params
+app.delete("/user{/:id}", (req, res) => {
+  const { id } = req.params;
+
+  const data = readUsers();
+  const newUsers = data.users.filter(u => u.id != id);
+
+  if (newUsers.length === data.users.length) {
+    return res.status(404).json({ message: "User not found" });
+  }
+
+  data.users = newUsers;
+  writeUsers(data);
+
+  res.json({ message: "User deleted successfully" });
+});
+
+//4. Create an API that gets a user by their name. The name will be provided as a query parameter
+app.get("/user/getByName", (req, res) => {
+  const { name } = req.query;
+
+  const data = readUsers();
+  const user = data.users.find(u => u.name === name);
+
+  if (!user) {
+    return res.status(404).json({ message: "User not found" });
+  }
+
+  res.json(user);
+});
+
+//5.Create an API that gets all users from the JSON file.
+app.get("/user", (req, res) => {
+  const data = readUsers();
+  res.json(data.users);
+});
+//6.Create an API that filters users by minimum age.
+app.get("/user/filter", (req, res) => {
+  const minAge = Number(req.query.age);
+
+  const data = readUsers();
+  const result = data.users.filter(u => u.age >= minAge);
+
+  res.json(result);
+});
+
+//7.Create an API that gets User by ID.
+app.get("/user{/:id}", (req, res) => {
+  const { id } = req.params;
+
+  const data = readUsers();
+  const user = data.users.find(u => u.id == id);
+
+  if (!user) {
+    return res.status(404).json({ message: "User not found" });
+  }
+
+  res.json(user);
+});
+
+
+
+app.listen(3000, () => console.log("Server running on port 3000"));

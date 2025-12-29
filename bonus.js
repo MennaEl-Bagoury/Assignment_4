@@ -1,17 +1,19 @@
 /**
- * @param {number[]} nums
- * @return {number}
+ * @param {string[]} strs
+ * @return {string}
  */
-var majorityElement = function(nums) {
-  let count = 0;
-  let candidate = null;
+var longestCommonPrefix = function(strs) {
+  
+  if (strs.length === 0) return "";
 
-  for (let num of nums) {
-    if (count === 0) {
-      candidate = num;
+  let prefix = strs[0];
+
+  for (let i = 1; i < strs.length; i++) {
+    while (strs[i].indexOf(prefix) !== 0) {
+      prefix = prefix.slice(0, -1);
+      if (prefix === "") return "";
     }
-    count += (num === candidate) ? 1 : -1;
   }
-
-  return candidate;
+  return prefix;
 };
+

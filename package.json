@@ -1,0 +1,26 @@
+{
+  "dependencies": {
+    "express": "^5.2.1"
+  },
+  "name": "menna-mahmoud-c45-monthurs-10am-assignment4-01223226429",
+  "version": "1.0.0",
+  "description": "",
+  "main": "bonus.js",
+  "devDependencies": {},
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start":"node script.js",
+    "dev":"node --watch script.js"
+    
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MennaEl-Bagoury/Assignment_3.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/MennaEl-Bagoury/Assignment_3/issues"
+  },
+  "homepage": "https://github.com/MennaEl-Bagoury/Assignment_3#readme"
+}
